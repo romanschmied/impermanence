@@ -1,30 +1,48 @@
 # Impermanence
-Impermanence is a Mathematica package that provides variables whose content changes randomly over time. The longer a variable is allowed to sit around, the more its content changes from its initial value.
+Impermanence provides variables whose content changes randomly over time, available as both a [Mathematica](mathematica/) package and a zero-dependency single-header [C++20](cpp/) library. The longer a variable is allowed to sit around, the more its content changes from its initial value.
+
+## repository layout
+
+- [`mathematica/`](mathematica/) — Wolfram Mathematica package implementing Brownian (Wiener-process, $1/f^2$) impermanent variables and built-in documentation.
+- [`cpp/`](cpp/) — Single-header C++20 library ([`impermanent.hpp`](cpp/impermanent.hpp)) generalizing impermanent variables to arbitrary $1/f^\alpha$ noise ($0 \le \alpha \le 2$) over irregular timestamps.
 
 ## getting started
 
-### prerequisites
+### Mathematica
 
-You need [Wolfram Mathematica](https://www.wolfram.com/mathematica/) to use this package.
+#### prerequisites
 
-### installing
+You need [Wolfram Mathematica](https://www.wolfram.com/mathematica/) to use the Mathematica package.
 
-1. Download [Impermanence.zip](https://github.com/romanschmied/impermanence/raw/main/Impermanence.zip).
+#### installing
+
+1. Download [Impermanence.zip](mathematica/Impermanence.zip).
 2. In Mathematica, open the menu item **File** - **Install...**.
 3. Set **Type of Item to Install:** to **Application**.
 4. Select **Source:** - **From File...** and select the file **Impermanence.zip** you have just downloaded.
 5. Choose whether to install **Impermanence** either for this user only or for all users on this computer.
 6. Click **OK** and you're all set.
 
-### testing
+#### testing
 
 To see whether your installation was successful, search for **MakeImpermanentVariable** in the documentation and try the examples.
 
-### opening the tutorial
+#### opening the tutorial
 
 Open Mathematica and click the **Documentation** button on the Welcome screen; alternatively, open the menu item **Help** - **Wolfram Documentation**.
 
 In the documentation search field, type **Impermanence** and press enter. Select the first search result: **Impermanence (Impermanence Tutorial)**.
+
+### C++20
+
+Copy [`cpp/impermanent.hpp`](cpp/impermanent.hpp) into your project and compile with `-std=c++20` (no external dependencies). To build and run the included tests and usage example:
+
+```sh
+make -C cpp test
+make -C cpp run-example
+```
+
+See [`cpp/README.md`](cpp/README.md) for the full noise convention and API summary, and [`cpp/example.cpp`](cpp/example.cpp) for runnable examples.
 
 
 ## metaphysical background
@@ -75,7 +93,9 @@ It should also be noted that although this package tries to illustrate an aspect
 
 Assume that we have defined an impermanent variable *x*. When reading this variable at time *t*<sub>1</sub> we get the value *x*<sub>1</sub>, and at a later time *t*<sub>2</sub> we get *x*<sub>2</sub>. The two measurements *x*<sub>1</sub> and *x*<sub>2</sub> differ by a random amount that increases as the elapsed time interval (*t*<sub>2</sub>-*t*<sub>1</sub>) increases.
 
-More precisely, every impermanent variable's content simulates a [Wiener process](https://en.wikipedia.org/wiki/Wiener_process). This means that the expectation value of the difference between two measurements is zero, ⟨*x*<sub>2</sub>-*x*<sub>1</sub>⟩=0 (or, in other words, the expected value for the second measurement is equal to the first measurement, ⟨*x*<sub>2</sub>⟩=*x*<sub>1</sub>), while the variance of this difference grows with the elapsed time interval, ⟨\(*x*<sub>2</sub>-*x*<sub>1</sub>\)<sup>2</sup>⟩=2\*D\*(*t*<sub>2</sub>-*t*<sub>1</sub>). The diffusion constant *D* determines how fast the measured values diverge; setting *D*=0 makes the variable permanent.
+### Brownian impermanence (Mathematica & C++20 `alpha = 2`)
+
+More precisely, every impermanent variable in the Mathematica package simulates a [Wiener process](https://en.wikipedia.org/wiki/Wiener_process). This means that the expectation value of the difference between two measurements is zero, ⟨*x*<sub>2</sub>-*x*<sub>1</sub>⟩=0 (or, in other words, the expected value for the second measurement is equal to the first measurement, ⟨*x*<sub>2</sub>⟩=*x*<sub>1</sub>), while the variance of this difference grows with the elapsed time interval, ⟨\(*x*<sub>2</sub>-*x*<sub>1</sub>\)<sup>2</sup>⟩=2\*D\*(*t*<sub>2</sub>-*t*<sub>1</sub>). The diffusion constant *D* determines how fast the measured values diverge; setting *D*=0 makes the variable permanent.
 
 There are several reasons why we use the Wiener process to simulate impermanence:
 - The Wiener process can be sampled without simulating intermediate time steps, because of its property that non-overlapping time intervals give rise to uncorrelated random steps. Whenever the user requests a variable's value at time *t*<sub>2</sub>, it can be determined immediately by adding a Gaussian random number \[zero mean; variance 2\**D*\*(*t*<sub>2</sub>-*t*<sub>1</sub>)\] to the previous measurement at time *t*<sub>1</sub>.
@@ -83,8 +103,16 @@ There are several reasons why we use the Wiener process to simulate impermanence
 - Sampling the impermanent variable has no effect on the properties of the underlying Wiener process. In particular, sampling the variable *x* at a time between *t*<sub>1</sub> and *t*<sub>2</sub> has no effect on the aforementioned properties.
 - The Wiener process has a noise power spectrum proportional to 1/*f*<sup>2</sup>. This is the same qualitative behavior as that of a switched and stepwise-constant signal, which is what an ideal variable represents.
 
+### Generalized 1/*f*<sup>*α*</sup> impermanence (C++20)
 
-## a minimal usage example
+The [C++20 implementation](cpp/README.md) generalizes this model to power-law noise spectra *N*(*ω*) = *σ*<sup>2</sup>*τ*<sub>0</sub>(|*ω*|*τ*<sub>0</sub>)<sup>−*α*</sup> for any 0 ≤ *α* ≤ 2 (spanning bandlimited white noise, 1/*f* pink noise, fractional power laws, and exact Brownian motion at *α* = 2):
+- For *α* = 2, it short-circuits to the same exact single-scalar Wiener process as the Mathematica package.
+- For 0 < *α* < 2, where increments are correlated across time, it uses a compact Markovian embedding of log-spaced Ornstein–Uhlenbeck modes spanning [`timescale_min`, `timescale_max`]. Every mode advances analytically across arbitrary irregular intervals Δ*t* ≥ 0, preserving the non-disturbing sampling property (intermediate reads do not alter the statistics).
+
+
+## minimal usage examples
+
+### Mathematica
 
 Load the **Impermanence** package:
 ```mathematica
@@ -110,9 +138,14 @@ In[5]:= g
 Out[5]= 100.455
 ```
 
+### C++20
+
+See [`cpp/example.cpp`](cpp/example.cpp) for runnable demonstrations of wall-clock 1/*f* variables, resets, arithmetic operators, explicit timestamps, and shared-timestamp reads.
+
 ## built with
 
-This package was built with [Wolfram Workbench](https://www.wolfram.com/workbench/) on [Eclipse](https://www.eclipse.org).
+- Mathematica package: [Wolfram Workbench](https://www.wolfram.com/workbench/) on [Eclipse](https://www.eclipse.org)
+- C++20 library: standard C++20 only (zero external dependencies)
 
 ## authors
 

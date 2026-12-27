@@ -1,2 +1,4 @@
-/build/
-/docbuild.xml
+/mathematica/build/
+/mathematica/docbuild.xml
+/cpp/example
+/cpp/test_impermanent
